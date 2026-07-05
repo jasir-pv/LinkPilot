@@ -1,0 +1,84 @@
+"use client";
+
+import type {
+  Analytics,
+  BrandBrain,
+  GenerateRequest,
+  GeneratedDraft,
+  Post,
+  PostStatus,
+  Settings,
+} from "@/lib/types";
+
+async function json<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error((body as { error?: string }).error ?? `Request failed (${res.status})`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  getBrandBrain: () => fetch("/api/brand-brain").then(json<BrandBrain>),
+  updateBrandBrain: (patch: Partial<BrandBrain>) =>
+    fetch("/api/brand-brain", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(patch),
+    }).then(json<BrandBrain>),
+
+  generate: (req: GenerateRequest) =>
+    fetch("/api/generate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(req),
+    }).then(json<GeneratedDraft>),
+
+  listPosts: () => fetch("/api/posts").then(json<Post[]>),
+  createPost: (input: {
+    source: Post["source"];
+    rawInput: string;
+    text: string;
+    hashtags: string[];
+    visual: Post["visual"];
+    status?: PostStatus;
+    scheduledAt?: string | null;
+  }) =>
+    fetch("/api/posts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(input),
+    }).then(json<Post>),
+  updatePost: (
+    id: string,
+    patch: {
+      status?: PostStatus;
+      scheduledAt?: string | null;
+      text?: string;
+      hashtags?: string[];
+      visual?: Post["visual"];
+    }
+  ) =>
+    fetch(`/api/posts/${id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(patch),
+    }).then(json<Post>),
+
+  getAnalytics: () => fetch("/api/analytics").then(json<Analytics>),
+
+  getSettings: () => fetch("/api/settings").then(json<Settings>),
+  updateSettings: (patch: Partial<Settings>) =>
+    fetch("/api/settings", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(patch),
+    }).then(json<Settings>),
+
+  completeOnboarding: (brain: Partial<BrandBrain>) =>
+    fetch("/api/onboarding", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(brain),
+    }).then(json<BrandBrain>),
+};
