@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 248 249 252;
+  --surface: 255 255 255;
+  --border: 229 231 239;
+  --muted: 113 118 137;
+  --fg: 20 22 34;
+  --accent: 109 74 255;
+  --accent-soft: 238 234 255;
+  --accent-fg: 255 255 255;
+  --success: 22 163 111;
+  --warn: 202 138 4;
+  --danger: 220 68 68;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: 13 14 20;
+    --surface: 22 24 33;
+    --border: 38 41 55;
+    --muted: 148 153 173;
+    --fg: 237 238 245;
+    --accent: 139 110 255;
+    --accent-soft: 40 34 66;
+    --accent-fg: 255 255 255;
+    --success: 45 191 138;
+    --warn: 230 168 30;
+    --danger: 240 100 100;
+  }
+}
+
+* {
+  border-color: rgb(var(--border));
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+}
+
+body {
+  background: rgb(var(--bg));
+  color: rgb(var(--fg));
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--border));
+  border-radius: 999px;
+}
