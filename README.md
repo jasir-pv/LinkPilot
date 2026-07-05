@@ -1,0 +1,62 @@
+# PBOS — Professional Brand Operating System (Prototype)
+
+An AI "digital brand manager" prototype. PBOS learns a professional's expertise,
+voice, and goals, then helps create, schedule, and publish authentic LinkedIn
+content — backed by a persistent **Brand Brain** knowledge base, with approval
+and autopilot modes, analytics, and a mobile-first, AI-first interface.
+
+This is a **clickable prototype** built from the Volume 1 BRD. AI generation is
+**simulated** (deterministic, offline) behind a swappable provider interface, and
+data lives in an **in-memory store** seeded with demo content.
+
+## Quick start
+
+```bash
+npm install
+npm run dev
+# open http://localhost:3000
+```
+
+Other scripts:
+
+```bash
+npm run build       # production build
+npm run test        # unit tests (mock AI + store transitions)
+npm run typecheck   # tsc --noEmit
+```
+
+## The core loop
+
+**Capture → Brand Brain → AI Generate → Review/Schedule → Publish → Measure**
+
+## Screens
+
+| Route         | What it does |
+|---------------|--------------|
+| `/`           | Dashboard — brand confidence, quick create, approvals, next up |
+| `/studio`     | Content Studio — capture idea (text/voice/image/doc), generate post + visual, rewrite, save/schedule |
+| `/schedule`   | Queue + week calendar, approval workflow, **Autopilot** toggle |
+| `/brain`      | Brand Brain — profile, expertise topics, voice/tone sliders, knowledge assets, confidence score |
+| `/analytics`  | KPIs + charts (engagement, consistency, confidence trend, pipeline) |
+| `/onboarding` | 4-step setup wizard (profile → connect → knowledge → voice) |
+
+## Architecture
+
+- **Next.js 16 (App Router) + TypeScript + Tailwind** — mobile-first (bottom tab
+  bar on mobile, sidebar on desktop).
+- **In-memory store** (`lib/store.ts`) behind Next.js Route Handlers (`app/api/*`),
+  seeded so every screen is populated on first load. State resets on server restart.
+- **Simulated AI** (`lib/ai/`) — `AIProvider` interface + `mockProvider`. Composes
+  tone-aware post text and a generated visual descriptor. Swap in a real LLM by
+  implementing the same interface.
+- **Visuals** are rendered as CSS "posters" (`components/Poster.tsx`) — the
+  prototype's stand-in for AI image generation.
+
+## Notes & scope
+
+- No real LinkedIn/OAuth, database, or authentication — all simulated.
+- Phase 2/3 BRD items (multi-platform, comment assistant, newsletters, reputation
+  monitoring) are out of scope for this prototype.
+
+Design spec: `docs/superpowers/specs/2026-07-05-pbos-prototype-design.md`
+Implementation plan: `docs/superpowers/plans/2026-07-05-pbos-prototype.md`
