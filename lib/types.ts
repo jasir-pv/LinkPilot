@@ -9,6 +9,23 @@ export type PostStatus =
   | "scheduled"
   | "published";
 
+/** The four post formats a user can generate. */
+export type PostFormat = "text" | "image_text" | "image" | "video";
+
+export type OccasionCategory = "national" | "festival" | "industry" | "awareness";
+
+/** A curated event/day the app can auto-generate a post for. */
+export interface Occasion {
+  id: string;
+  name: string;
+  /** ISO date of the occasion. */
+  date: string;
+  category: OccasionCategory;
+  /** Interest/topic tags this occasion resonates with. */
+  tags: string[];
+  blurb: string;
+}
+
 /** Tone profile learned during onboarding / editable in the Brand Brain. */
 export interface ToneProfile {
   /** 0 = casual, 100 = formal */
@@ -54,6 +71,9 @@ export interface GeneratedDraft {
   text: string;
   hashtags: string[];
   visual: VisualSpec;
+  format: PostFormat;
+  /** Set for video format — the simulated clip length in seconds. */
+  videoDurationSec: number | null;
 }
 
 export interface Post {
@@ -64,6 +84,11 @@ export interface Post {
   text: string;
   hashtags: string[];
   visual: VisualSpec;
+  format: PostFormat;
+  /** Set for video format — the simulated clip length in seconds. */
+  videoDurationSec: number | null;
+  /** Name of the occasion this post was generated for, if any. */
+  occasion: string | null;
   status: PostStatus;
   /** ISO timestamp; set when scheduled/published. */
   scheduledAt: string | null;
@@ -90,6 +115,12 @@ export interface GenerateRequest {
   /** Optional rewrite instruction (e.g. "shorter", "more data-driven"). */
   rewrite?: string;
   tone: ToneProfile;
+  /** Desired output format; defaults to "image_text". */
+  format?: PostFormat;
+  /** When set, the post is themed around this occasion. */
+  occasion?: { name: string; blurb: string } | null;
+  /** Optional expertise topics to weave in for personalization. */
+  topics?: string[];
 }
 
 export interface TimePoint {

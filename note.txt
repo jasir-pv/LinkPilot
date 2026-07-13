@@ -1,0 +1,6 @@
+--> template setup
+--> auto post generation asper the interest (like independance day , )not a schedule
+
+--> post with image, post only, post with video, post image only
+
+--> post should be based on the user and their taste

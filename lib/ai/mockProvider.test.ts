@@ -56,3 +56,44 @@ describe("mockProvider.generatePost", () => {
     expect(short.text.length).toBeLessThan(long.text.length);
   });
 });
+
+describe("mockProvider formats", () => {
+  const req = { source: "text" as const, rawInput: "Why writing is thinking.", tone: baseTone };
+
+  it("image-only produces a single short caption line and no body bullets", async () => {
+    const d = await mockProvider.generatePost({ ...req, format: "image" });
+    expect(d.format).toBe("image");
+    expect(d.text.includes("→")).toBe(false);
+    expect(d.text.split("\n").filter((l) => l.trim()).length).toBe(1);
+    expect(d.videoDurationSec).toBeNull();
+  });
+
+  it("text-only still returns a visual object but is marked text format", async () => {
+    const d = await mockProvider.generatePost({ ...req, format: "text" });
+    expect(d.format).toBe("text");
+    expect(d.visual.gradient).toHaveLength(2);
+    expect(d.videoDurationSec).toBeNull();
+  });
+
+  it("video format sets a positive clip duration", async () => {
+    const d = await mockProvider.generatePost({ ...req, format: "video" });
+    expect(d.format).toBe("video");
+    expect(d.videoDurationSec).toBeGreaterThan(0);
+  });
+});
+
+describe("mockProvider occasions", () => {
+  it("weaves the occasion into the caption, hashtags, and visual headline", async () => {
+    const d = await mockProvider.generatePost({
+      source: "text",
+      rawInput: "",
+      tone: { formality: 30, energy: 75, emoji: 0 },
+      occasion: { name: "Diwali", blurb: "Festival of lights" },
+      topics: ["Applied AI"],
+      format: "image_text",
+    });
+    expect(d.text).toContain("Diwali");
+    expect(d.visual.headline).toBe("Diwali");
+    expect(d.hashtags).toContain("#Diwali");
+  });
+});

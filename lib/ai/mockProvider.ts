@@ -20,12 +20,16 @@ const MOTIFS = ["arc", "grid", "waves", "orbit", "beam"];
 
 const EMOJI_POOL = ["🚀", "💡", "📈", "✨", "🔑", "🎯", "🧠", "⚡"];
 
-/** Pick a deterministic element based on a string seed (no Math.random). */
-function pick<T>(arr: T[], seed: string): T {
+/** Deterministic hash of a string seed (no Math.random). */
+function seededInt(seed: string, mod: number): number {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
-  const idx = Math.abs(h) % arr.length;
-  return arr[idx];
+  return Math.abs(h) % mod;
+}
+
+/** Pick a deterministic element based on a string seed. */
+function pick<T>(arr: T[], seed: string): T {
+  return arr[seededInt(seed, arr.length)];
 }
 
 function firstSentence(input: string): string {
@@ -82,7 +86,17 @@ function cta(tone: ToneProfile): string {
   return "Curious how others are approaching this — open to perspectives.";
 }
 
-function hashtagsFor(input: string): string[] {
+function pascal(word: string): string {
+  return word
+    .replace(/[^a-z0-9]/gi, "")
+    .replace(/^./, (c) => c.toUpperCase());
+}
+
+function hashtagsFor(
+  input: string,
+  occasion?: { name: string } | null,
+  topics: string[] = []
+): string[] {
   const stop = new Set([
     "the",
     "and",
@@ -101,19 +115,38 @@ function hashtagsFor(input: string): string[] {
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
     .filter((w) => w.length > 3 && !stop.has(w));
-  const uniq = Array.from(new Set(words)).slice(0, 3);
-  const tags = uniq.map(
-    (w) => "#" + w.charAt(0).toUpperCase() + w.slice(1)
-  );
+  const tags: string[] = [];
+  if (occasion) tags.push("#" + pascal(occasion.name));
+  for (const t of topics.slice(0, 1)) tags.push("#" + pascal(t));
+  for (const w of Array.from(new Set(words)).slice(0, 2)) {
+    tags.push("#" + pascal(w));
+  }
   tags.push("#PBOS");
-  return tags;
+  return Array.from(new Set(tags)).slice(0, 4);
 }
 
-function buildVisual(input: string): VisualSpec {
+/** Occasion-aware opening line — emoji added later by applyEmoji. */
+function occasionHook(
+  occasion: { name: string },
+  tone: ToneProfile,
+  topics: string[]
+): string {
+  const topic = topics[0]?.toLowerCase();
+  if (tone.formality >= 66) {
+    return `As we mark ${occasion.name}, a reflection${topic ? ` on ${topic}` : ""}.`;
+  }
+  if (tone.energy >= 60) {
+    return `Happy ${occasion.name}!${topic ? ` Here's what it means for ${topic}.` : ""}`;
+  }
+  return `${occasion.name} is a good moment to pause${topic ? ` and think about ${topic}` : ""}.`;
+}
+
+function buildVisual(input: string, occasion?: { name: string } | null): VisualSpec {
+  const seed = occasion?.name ?? input;
   return {
-    gradient: pick(GRADIENTS, input),
-    headline: toTitle(input) || "Your idea, elevated",
-    motif: pick(MOTIFS, input + "motif"),
+    gradient: pick(GRADIENTS, seed),
+    headline: occasion?.name ?? (toTitle(input) || "Your idea, elevated"),
+    motif: pick(MOTIFS, seed + "motif"),
   };
 }
 
@@ -129,24 +162,47 @@ function applyEmoji(lines: string[], tone: ToneProfile, seed: string): string[] 
   return out;
 }
 
-/** Simulated content generator — deterministic, offline, tone-aware. */
+/** Simulated content generator — deterministic, offline, tone- and format-aware. */
 export const mockProvider: AIProvider = {
   async generatePost(req: GenerateRequest): Promise<GeneratedDraft> {
+    const format = req.format ?? "image_text";
+    const topics = req.topics ?? [];
+    const occasion = req.occasion ?? null;
     const base = (req.rewrite ? `${req.rewrite}: ${req.rawInput}` : req.rawInput).trim();
-    const seed = base || "professional brand";
+    const seed = base || occasion?.name || "professional brand";
 
-    let lines = [hook(req.tone, seed), "", ...body(seed, req.tone), "", cta(req.tone)];
+    const hookLine = occasion
+      ? occasionHook(occasion, req.tone, topics)
+      : hook(req.tone, seed);
+    const bodyLines = body(seed, req.tone);
+    const ctaLine = cta(req.tone);
 
-    if (req.rewrite && /short|concise|tighten/i.test(req.rewrite)) {
-      lines = [hook(req.tone, seed), "", body(seed, req.tone)[0], "", cta(req.tone)];
+    let lines: string[];
+    let videoDurationSec: number | null = null;
+
+    if (format === "image") {
+      // Image-only: just a short overlay-style caption line.
+      lines = [hookLine];
+    } else if (format === "video") {
+      // Video: a tight caption plus a simulated clip length.
+      lines = [hookLine, "", bodyLines[0], "", ctaLine];
+      videoDurationSec = 15 + seededInt(seed, 4) * 10; // 15 / 25 / 35 / 45
+    } else {
+      // text and image_text share the full caption.
+      lines = [hookLine, "", ...bodyLines, "", ctaLine];
+      if (req.rewrite && /short|concise|tighten/i.test(req.rewrite)) {
+        lines = [hookLine, "", bodyLines[0], "", ctaLine];
+      }
     }
 
     lines = applyEmoji(lines, req.tone, seed);
 
     return {
       text: lines.join("\n"),
-      hashtags: hashtagsFor(seed),
-      visual: buildVisual(seed),
+      hashtags: hashtagsFor(seed, occasion, topics),
+      visual: buildVisual(seed, occasion),
+      format,
+      videoDurationSec,
     };
   },
 };
