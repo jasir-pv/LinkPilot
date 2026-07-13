@@ -1,6 +1,7 @@
 import type {
   Analytics,
   BrandBrain,
+  Occasion,
   Post,
   PostStatus,
   Settings,
@@ -64,6 +65,9 @@ function seed(): StoreState {
         "🚀 We killed our roadmap last quarter.\n\nInstead of a 12-month plan nobody believed, we run on bets.\n\n→ Each bet has one owner and a 6-week clock.\n→ We kill the bottom 20% every cycle.\n→ Shipping cadence doubled.\n\nWhat's your planning horizon? 👇",
       hashtags: ["#Product", "#Startups", "#PBOS"],
       visual: { gradient: ["#6d4aff", "#a855f7"], headline: "We Killed Our Roadmap", motif: "arc" },
+      format: "image_text",
+      videoDurationSec: null,
+      occasion: null,
       status: "published",
       scheduledAt: daysFromNow(-3),
       createdAt: daysFromNow(-4),
@@ -77,6 +81,9 @@ function seed(): StoreState {
         "The one AI habit that saved me 6 hours a week:\n\nI stopped writing first drafts.\n\nNow I capture the raw idea in 20 seconds and let my brand agent shape it in my voice.\n\nEditing > drafting. Every time.",
       hashtags: ["#AI", "#Productivity", "#PBOS"],
       visual: { gradient: ["#0ea5e9", "#6366f1"], headline: "The One AI Habit", motif: "grid" },
+      format: "text",
+      videoDurationSec: null,
+      occasion: null,
       status: "published",
       scheduledAt: daysFromNow(-1),
       createdAt: daysFromNow(-2),
@@ -90,6 +97,9 @@ function seed(): StoreState {
         "I've started hiring for taste over experience.\n\nExperience tells you what worked before.\nTaste tells you what will work next.\n\n→ Show me what you'd cut.\n→ Show me what you'd never ship.\n\nThe editors always win.",
       hashtags: ["#Hiring", "#Leadership", "#PBOS"],
       visual: { gradient: ["#f97316", "#db2777"], headline: "Taste Over Experience", motif: "waves" },
+      format: "image_text",
+      videoDurationSec: null,
+      occasion: null,
       status: "scheduled",
       scheduledAt: daysFromNow(1, 10),
       createdAt: daysFromNow(-1),
@@ -103,6 +113,9 @@ function seed(): StoreState {
         "Two days offsite. Zero slides.\n\nJust the team, a whiteboard, and hard questions.\n\nThe best strategy doc we've ever written fit on a napkin.",
       hashtags: ["#Team", "#Culture", "#PBOS"],
       visual: { gradient: ["#10b981", "#0ea5e9"], headline: "Zero Slides", motif: "orbit" },
+      format: "image_text",
+      videoDurationSec: null,
+      occasion: null,
       status: "approved",
       scheduledAt: daysFromNow(2, 15),
       createdAt: daysFromNow(-1),
@@ -116,6 +129,9 @@ function seed(): StoreState {
         "Retention is the only growth metric that tells the truth.\n\nEveryone can buy an install.\nNobody can buy a habit.\n\nHere's the one cohort chart I check every Monday morning.",
       hashtags: ["#Growth", "#SaaS", "#PBOS"],
       visual: { gradient: ["#8b5cf6", "#ec4899"], headline: "Retention Is Truth", motif: "beam" },
+      format: "image_text",
+      videoDurationSec: null,
+      occasion: null,
       status: "pending",
       scheduledAt: null,
       createdAt: daysFromNow(0),
@@ -129,6 +145,9 @@ function seed(): StoreState {
         "Building in public isn't marketing.\n\nIt's a compounding asset.\n\nEvery post is a seed that keeps returning leads, hires, and ideas months later.",
       hashtags: ["#BuildInPublic", "#Founder", "#PBOS"],
       visual: { gradient: ["#6d4aff", "#a855f7"], headline: "Compounding In Public", motif: "arc" },
+      format: "video",
+      videoDurationSec: 25,
+      occasion: null,
       status: "draft",
       scheduledAt: null,
       createdAt: daysFromNow(0),
@@ -199,6 +218,9 @@ export interface CreatePostInput {
   text: string;
   hashtags: string[];
   visual: Post["visual"];
+  format?: Post["format"];
+  videoDurationSec?: number | null;
+  occasion?: string | null;
   status?: PostStatus;
   scheduledAt?: string | null;
 }
@@ -211,6 +233,9 @@ export function createPost(input: CreatePostInput): Post {
     text: input.text,
     hashtags: input.hashtags,
     visual: input.visual,
+    format: input.format ?? "image_text",
+    videoDurationSec: input.videoDurationSec ?? null,
+    occasion: input.occasion ?? null,
     status: input.status ?? "draft",
     scheduledAt: input.scheduledAt ?? null,
     createdAt: daysFromNow(0, 12),
@@ -282,6 +307,28 @@ export function completeOnboarding(brain: Partial<BrandBrain>): BrandBrain {
   setBrandBrain(brain);
   state.onboarded = true;
   return state.brandBrain;
+}
+
+// --- Occasions ---
+
+/** Curated calendar of days/events the app can auto-generate posts for. */
+const OCCASIONS: Occasion[] = [
+  { id: "o1", name: "US Independence Day", date: "2026-07-04", category: "national", tags: ["Founder Journey", "Leadership"], blurb: "Celebrate independence — a natural moment to talk freedom, ownership, and building on your own terms." },
+  { id: "o2", name: "AI Appreciation Day", date: "2026-07-16", category: "industry", tags: ["Applied AI", "Product Strategy"], blurb: "The day to share how AI is changing your craft and where you think it's headed." },
+  { id: "o3", name: "India Independence Day", date: "2026-08-15", category: "national", tags: ["Founder Journey"], blurb: "Reflect on progress, resilience, and the freedom to build." },
+  { id: "o4", name: "Programmers' Day", date: "2026-09-13", category: "industry", tags: ["Engineering", "Applied AI"], blurb: "Celebrate the people who ship. Share a lesson from the trenches." },
+  { id: "o5", name: "World Mental Health Day", date: "2026-10-10", category: "awareness", tags: ["Leadership", "Culture"], blurb: "Open up about sustainable work, burnout, and looking after your team." },
+  { id: "o6", name: "Diwali", date: "2026-11-08", category: "festival", tags: ["Culture"], blurb: "Festival of lights — themes of renewal, gratitude, and new beginnings." },
+  { id: "o7", name: "World Kindness Day", date: "2026-11-13", category: "awareness", tags: ["Culture", "Leadership"], blurb: "A moment to spotlight generosity in how you lead and collaborate." },
+  { id: "o8", name: "Global Entrepreneurship Week", date: "2026-11-16", category: "industry", tags: ["Founder Journey", "Growth"], blurb: "Rally founders — share your origin story or hard-won advice." },
+  { id: "o9", name: "Thanksgiving", date: "2026-11-26", category: "festival", tags: ["Culture"], blurb: "Gratitude posts land well — thank your team, mentors, and customers." },
+  { id: "o10", name: "Christmas", date: "2026-12-25", category: "festival", tags: ["Culture"], blurb: "Warm, reflective end-of-year messaging." },
+  { id: "o11", name: "New Year's Day", date: "2027-01-01", category: "festival", tags: ["Founder Journey", "Growth"], blurb: "Set the tone for the year — goals, lessons, and what you're building next." },
+  { id: "o12", name: "Data Privacy Day", date: "2027-01-28", category: "awareness", tags: ["Applied AI", "Product Strategy"], blurb: "Speak to trust, security, and responsible AI in your product." },
+];
+
+export function listOccasions(): Occasion[] {
+  return [...OCCASIONS].sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
 // --- Analytics ---

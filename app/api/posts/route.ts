@@ -21,6 +21,9 @@ export async function POST(req: Request) {
     text: body.text,
     hashtags: body.hashtags ?? [],
     visual: body.visual,
+    format: body.format ?? "image_text",
+    videoDurationSec: body.videoDurationSec ?? null,
+    occasion: body.occasion ?? null,
     status: body.status ?? "draft",
     scheduledAt: body.scheduledAt ?? null,
   });

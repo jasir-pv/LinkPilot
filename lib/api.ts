@@ -5,6 +5,7 @@ import type {
   BrandBrain,
   GenerateRequest,
   GeneratedDraft,
+  Occasion,
   Post,
   PostStatus,
   Settings,
@@ -34,6 +35,8 @@ export const api = {
       body: JSON.stringify(req),
     }).then(json<GeneratedDraft>),
 
+  getOccasions: () => fetch("/api/occasions").then(json<Occasion[]>),
+
   listPosts: () => fetch("/api/posts").then(json<Post[]>),
   createPost: (input: {
     source: Post["source"];
@@ -41,6 +44,9 @@ export const api = {
     text: string;
     hashtags: string[];
     visual: Post["visual"];
+    format?: Post["format"];
+    videoDurationSec?: number | null;
+    occasion?: string | null;
     status?: PostStatus;
     scheduledAt?: string | null;
   }) =>
