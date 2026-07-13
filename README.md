@@ -29,12 +29,24 @@ npm run typecheck   # tsc --noEmit
 
 **Capture → Brand Brain → AI Generate → Review/Schedule → Publish → Measure**
 
+## Auto post generation (occasion + interest based)
+
+Beyond free-writing, the Studio's **For You** tab suggests posts for what's coming
+up — a curated calendar of **national days, festivals, industry events, and
+awareness days** (Independence Day, Diwali, AI Appreciation Day, …), filterable by
+category. Pick any occasion and PBOS generates a personalized post that weaves the
+occasion together with your tone and expertise topics.
+
+Every post can be generated in **four formats**: Post with Image, Text-Only Post,
+Image-Only Post, or Post with Video (rendered as a simulated video card with a
+play button and clip length).
+
 ## Screens
 
 | Route         | What it does |
 |---------------|--------------|
 | `/`           | Dashboard — brand confidence, quick create, approvals, next up |
-| `/studio`     | Content Studio — capture idea (text/voice/image/doc), generate post + visual, rewrite, save/schedule |
+| `/studio`     | Content Studio — **Compose** (free-write) + **For You** (auto-suggest posts for upcoming occasions/events); pick a format, generate post + visual, rewrite, save/schedule |
 | `/schedule`   | Queue + week calendar, approval workflow, **Autopilot** toggle |
 | `/brain`      | Brand Brain — profile, expertise topics, voice/tone sliders, knowledge assets, confidence score |
 | `/analytics`  | KPIs + charts (engagement, consistency, confidence trend, pipeline) |

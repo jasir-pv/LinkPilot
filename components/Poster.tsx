@@ -1,19 +1,31 @@
 "use client";
 
+import { Play } from "lucide-react";
 import type { VisualSpec } from "@/lib/types";
+
+function fmtDuration(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
 
 /**
  * Renders a generated "visual" as a CSS poster — the prototype's stand-in for
- * an AI-generated image. The motif changes the decorative overlay.
+ * an AI-generated image. With `video`, it renders as a simulated video clip
+ * (play button + duration badge). The motif changes the decorative overlay.
  */
 export function Poster({
   visual,
   className,
   compact = false,
+  video = false,
+  durationSec = null,
 }: {
   visual: VisualSpec;
   className?: string;
   compact?: boolean;
+  video?: boolean;
+  durationSec?: number | null;
 }) {
   const [from, to] = visual.gradient;
   return (
@@ -26,9 +38,25 @@ export function Poster({
       style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
     >
       <Motif motif={visual.motif} />
+
+      {video && (
+        <>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/25 backdrop-blur-sm ring-1 ring-white/40">
+              <Play size={24} className="translate-x-0.5 fill-white text-white" />
+            </div>
+          </div>
+          {durationSec != null && (
+            <div className="absolute right-2 top-2 rounded-md bg-black/45 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+              {fmtDuration(durationSec)}
+            </div>
+          )}
+        </>
+      )}
+
       <div className="absolute inset-0 flex flex-col justify-end p-4">
         <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">
-          PBOS · Generated
+          PBOS · {video ? "Video" : "Generated"}
         </div>
         <div
           className={

@@ -3,15 +3,9 @@
 import type { Post } from "@/lib/types";
 import { Card, StatusBadge } from "@/components/ui";
 import { Poster } from "@/components/Poster";
+import { FormatBadge } from "@/components/formats";
 import { compact, relativeDay } from "@/lib/utils";
-import { Heart, MessageCircle, Repeat2, Mic, FileText, ImageIcon, Type } from "lucide-react";
-
-const SOURCE_ICON = {
-  text: Type,
-  voice: Mic,
-  image: ImageIcon,
-  document: FileText,
-} as const;
+import { Heart, MessageCircle, Repeat2, CalendarHeart } from "lucide-react";
 
 export function PostCard({
   post,
@@ -22,21 +16,29 @@ export function PostCard({
   footer?: React.ReactNode;
   showVisual?: boolean;
 }) {
-  const SourceIcon = SOURCE_ICON[post.source];
+  const hasVisual = post.format !== "text";
   return (
     <Card className="overflow-hidden">
       <div className="flex gap-3 p-4">
-        {showVisual && (
+        {showVisual && hasVisual && (
           <div className="hidden w-28 shrink-0 sm:block">
-            <Poster visual={post.visual} compact />
+            <Poster
+              visual={post.visual}
+              compact
+              video={post.format === "video"}
+              durationSec={post.videoDurationSec}
+            />
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <div className="mb-2 flex items-center gap-2">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
             <StatusBadge status={post.status} />
-            <span className="flex items-center gap-1 text-xs text-muted">
-              <SourceIcon size={12} /> {post.source}
-            </span>
+            <FormatBadge format={post.format} />
+            {post.occasion && (
+              <span className="flex items-center gap-1 text-xs text-accent">
+                <CalendarHeart size={12} /> {post.occasion}
+              </span>
+            )}
             <span className="ml-auto text-xs text-muted">
               {relativeDay(post.scheduledAt ?? post.createdAt)}
             </span>
