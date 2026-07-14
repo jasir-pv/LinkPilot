@@ -3,27 +3,30 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import type { Analytics, BrandBrain, Post } from "@/lib/types";
-import { Card, ProgressRing, Button, Spinner, SectionTitle, StatusBadge } from "@/components/ui";
+import type { Analytics, BrandBrain, Occasion, Post } from "@/lib/types";
+import { Card, ProgressRing, Button, Spinner, SectionTitle } from "@/components/ui";
 import { PostCard } from "@/components/PostCard";
-import { compact } from "@/lib/utils";
-import { Sparkles, CalendarClock, CheckCircle2, TrendingUp, ArrowRight } from "lucide-react";
+import { compact, daysUntil } from "@/lib/utils";
+import { Sparkles, CalendarClock, CheckCircle2, TrendingUp, ArrowRight, CalendarHeart } from "lucide-react";
 
 export default function DashboardPage() {
   const [brain, setBrain] = useState<BrandBrain | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const [occasions, setOccasions] = useState<Occasion[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
 
   async function load() {
-    const [b, p, a] = await Promise.all([
+    const [b, p, a, o] = await Promise.all([
       api.getBrandBrain(),
       api.listPosts(),
       api.getAnalytics(),
+      api.getOccasions(),
     ]);
     setBrain(b);
     setPosts(p);
     setAnalytics(a);
+    setOccasions(o);
   }
 
   useEffect(() => {
@@ -44,6 +47,16 @@ export default function DashboardPage() {
   const nextUp = [...scheduled].sort((a, b) =>
     (a.scheduledAt ?? "") > (b.scheduledAt ?? "") ? 1 : -1
   )[0];
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const upcoming = occasions
+    .filter((o) => {
+      const d = new Date(o.date);
+      d.setHours(0, 0, 0, 0);
+      return d.getTime() >= today.getTime();
+    })
+    .slice(0, 3);
 
   async function approve(id: string) {
     setBusy(id);
@@ -85,6 +98,39 @@ export default function DashboardPage() {
           <ArrowRight size={20} />
         </Card>
       </Link>
+
+      {/* Suggested occasions */}
+      {upcoming.length > 0 && (
+        <div>
+          <SectionTitle
+            title="Suggested for you"
+            action={
+              <Link href="/studio" className="text-sm font-medium text-accent">
+                See all
+              </Link>
+            }
+          />
+          <div className="space-y-2">
+            {upcoming.map((o) => (
+              <Link key={o.id} href={`/studio?occasion=${o.id}`}>
+                <Card className="flex items-center gap-3 p-3 transition hover:border-accent/50">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                    <CalendarHeart size={18} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate font-medium">{o.name}</span>
+                      <span className="shrink-0 text-xs text-accent">{daysUntil(o.date)}</span>
+                    </div>
+                    <div className="line-clamp-1 text-xs text-muted">{o.blurb}</div>
+                  </div>
+                  <ArrowRight size={16} className="shrink-0 text-muted" />
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Mini KPIs */}
       <div className="grid grid-cols-3 gap-3">

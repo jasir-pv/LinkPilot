@@ -15,6 +15,7 @@ import { Card, Button, Spinner, Chip, SectionTitle } from "@/components/ui";
 import { Poster } from "@/components/Poster";
 import { PageHeader } from "@/components/PageHeader";
 import { FormatPicker } from "@/components/formats";
+import { daysUntil } from "@/lib/utils";
 import {
   Type,
   Mic,
@@ -28,6 +29,7 @@ import {
   PenLine,
   CalendarHeart,
   ArrowLeft,
+  Layers,
 } from "lucide-react";
 
 const SOURCES: { key: PostSource; label: string; icon: typeof Type }[] = [
@@ -49,18 +51,6 @@ const CATEGORIES: { key: OccasionCategory | "all"; label: string }[] = [
   { key: "industry", label: "Industry" },
   { key: "awareness", label: "Awareness" },
 ];
-
-function daysUntil(iso: string): string {
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  const then = new Date(iso);
-  then.setHours(0, 0, 0, 0);
-  const diff = Math.round((then.getTime() - now.getTime()) / 86400000);
-  if (diff === 0) return "Today";
-  if (diff === 1) return "Tomorrow";
-  if (diff > 0) return `in ${diff} days`;
-  return `${Math.abs(diff)} days ago`;
-}
 
 export default function StudioPage() {
   const router = useRouter();
@@ -85,10 +75,34 @@ export default function StudioPage() {
   const [draftOccasion, setDraftOccasion] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState<"draft" | "schedule" | null>(null);
+  const [batching, setBatching] = useState(false);
 
   useEffect(() => {
-    api.getBrandBrain().then(setBrain);
-    api.getOccasions().then(setOccasions);
+    Promise.all([api.getBrandBrain(), api.getOccasions()]).then(([b, occ]) => {
+      setBrain(b);
+      setOccasions(occ);
+      // Deep-link: /studio?occasion=<id> focuses and auto-generates that occasion.
+      const id = new URLSearchParams(window.location.search).get("occasion");
+      const match = id ? occ.find((o) => o.id === id) : null;
+      if (match) {
+        setMode("foryou");
+        setActiveOccasion(match);
+        setGenerating(true);
+        api
+          .generate({
+            source: "text",
+            rawInput: "",
+            tone: b.tone,
+            format: "image_text",
+            occasion: { name: match.name, blurb: match.blurb },
+          })
+          .then((result) => {
+            setDraft(result);
+            setDraftOccasion(match.name);
+          })
+          .finally(() => setGenerating(false));
+      }
+    });
     return () => {
       if (recTimer.current) clearTimeout(recTimer.current);
     };
@@ -169,6 +183,16 @@ export default function StudioPage() {
       router.push(kind === "schedule" ? "/schedule" : "/");
     } finally {
       setSaving(null);
+    }
+  }
+
+  async function batchGenerate() {
+    setBatching(true);
+    try {
+      const res = await api.batchGenerateOccasions(3, format);
+      router.push(`/schedule?created=${res.count}`);
+    } finally {
+      setBatching(false);
     }
   }
 
@@ -269,6 +293,15 @@ export default function StudioPage() {
                   <Chip className={category === c.key ? "" : "bg-bg text-muted"}>{c.label}</Chip>
                 </button>
               ))}
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-accent-soft/60 p-3">
+              <div className="text-sm">
+                <div className="font-semibold text-accent">Auto-fill your queue</div>
+                <div className="text-xs text-muted">Draft posts for the next 3 occasions at once.</div>
+              </div>
+              <Button size="sm" onClick={batchGenerate} disabled={batching}>
+                {batching ? <Spinner /> : <Layers size={15} />} Generate 3
+              </Button>
             </div>
           </Card>
 

@@ -6,7 +6,7 @@ import type { Post, PostStatus, Settings } from "@/lib/types";
 import { Card, Button, Spinner, Toggle, SectionTitle, EmptyState } from "@/components/ui";
 import { PostCard } from "@/components/PostCard";
 import { PageHeader } from "@/components/PageHeader";
-import { Zap, Check, X, Send, CalendarClock, Rocket } from "lucide-react";
+import { Zap, Check, X, Send, CalendarClock, Rocket, Sparkles } from "lucide-react";
 
 const GROUPS: { status: PostStatus; title: string }[] = [
   { status: "pending", title: "Awaiting approval" },
@@ -21,6 +21,7 @@ export default function SchedulePage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [createdBanner, setCreatedBanner] = useState<number | null>(null);
 
   async function load() {
     const [p, s] = await Promise.all([api.listPosts(), api.getSettings()]);
@@ -30,6 +31,11 @@ export default function SchedulePage() {
   }
   useEffect(() => {
     load();
+    const n = Number(new URLSearchParams(window.location.search).get("created"));
+    if (n > 0) {
+      setCreatedBanner(n);
+      window.history.replaceState(null, "", "/schedule");
+    }
   }, []);
 
   async function move(id: string, status: PostStatus, scheduledAt?: string | null) {
@@ -65,6 +71,16 @@ export default function SchedulePage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Schedule" subtitle="Review, approve, and time your posts." />
+
+      {createdBanner && (
+        <div className="flex items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-accent">
+          <Sparkles size={16} />
+          <span>
+            <strong>{createdBanner} draft{createdBanner > 1 ? "s" : ""}</strong> generated for
+            upcoming occasions — review them in <strong>Drafts</strong> below.
+          </span>
+        </div>
+      )}
 
       {/* Autopilot */}
       <Card className="flex items-center gap-4 p-5">

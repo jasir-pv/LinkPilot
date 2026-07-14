@@ -331,6 +331,15 @@ export function listOccasions(): Occasion[] {
   return [...OCCASIONS].sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
+/** The next `count` occasions dated today or later. */
+export function upcomingOccasions(count: number): Occasion[] {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return listOccasions()
+    .filter((o) => new Date(o.date).getTime() >= today.getTime())
+    .slice(0, count);
+}
+
 // --- Analytics ---
 
 export function getAnalytics(): Analytics {

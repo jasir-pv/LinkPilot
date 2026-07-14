@@ -36,6 +36,12 @@ export const api = {
     }).then(json<GeneratedDraft>),
 
   getOccasions: () => fetch("/api/occasions").then(json<Occasion[]>),
+  batchGenerateOccasions: (count: number, format?: Post["format"]) =>
+    fetch("/api/occasions/generate-batch", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ count, format }),
+    }).then(json<{ created: Post[]; count: number }>),
 
   listPosts: () => fetch("/api/posts").then(json<Post[]>),
   createPost: (input: {
