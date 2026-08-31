@@ -203,6 +203,7 @@ export const mockProvider: AIProvider = {
       visual: buildVisual(seed, occasion),
       format,
       videoDurationSec,
+      provider: { text: "mock", image: "none" },
     };
   },
 };
