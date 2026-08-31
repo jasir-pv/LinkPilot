@@ -459,10 +459,16 @@ function ModeTab({
   );
 }
 
+const PROVIDER_NAME: Record<string, string> = {
+  claude: "Claude",
+  gemini: "Gemini",
+  cloudflare: "Cloudflare",
+};
+
 function ProviderBadge({ provider }: { provider: GeneratedDraft["provider"] }) {
   const live: string[] = [];
-  if (provider.text === "claude") live.push("Claude");
-  if (provider.image === "gemini") live.push("Gemini");
+  if (PROVIDER_NAME[provider.text]) live.push(PROVIDER_NAME[provider.text]);
+  if (PROVIDER_NAME[provider.image]) live.push(PROVIDER_NAME[provider.image]);
 
   // Simulated copy is the honest signal to lead with — never present a mock
   // draft as if a real model wrote it.

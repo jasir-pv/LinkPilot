@@ -43,7 +43,7 @@ const brokenImage: ImageProvider = {
 
 describe("composeProvider — happy path", () => {
   it("merges text and image into a GeneratedDraft and reports both providers live", async () => {
-    const p = composeProvider(liveText, liveImage, { textLive: true, imageLive: true });
+    const p = composeProvider(liveText, liveImage, { textId: "claude", imageId: "gemini" });
     const d = await p.generatePost({ ...req, format: "image_text" });
     expect(d.text).toBe("Live copy.");
     expect(d.visual.imageUrl).toBe("/generated/live.png");
@@ -54,14 +54,14 @@ describe("composeProvider — happy path", () => {
 
 describe("composeProvider — per-layer fallback", () => {
   it("falls back to mock copy when the text provider throws, keeping the app usable", async () => {
-    const p = composeProvider(brokenText, liveImage, { textLive: true, imageLive: true });
+    const p = composeProvider(brokenText, liveImage, { textId: "claude", imageId: "gemini" });
     const d = await p.generatePost({ ...req, format: "image_text" });
     expect(d.text.trim().length).toBeGreaterThan(0);
     expect(d.provider.text).toBe("mock");
   });
 
   it("keeps live copy and drops to the gradient when only the image provider throws", async () => {
-    const p = composeProvider(liveText, brokenImage, { textLive: true, imageLive: true });
+    const p = composeProvider(liveText, brokenImage, { textId: "claude", imageId: "gemini" });
     const d = await p.generatePost({ ...req, format: "image_text" });
     expect(d.text).toBe("Live copy.");
     expect(d.visual.imageUrl).toBeNull();
@@ -70,7 +70,7 @@ describe("composeProvider — per-layer fallback", () => {
   });
 
   it("never throws even when both layers fail", async () => {
-    const p = composeProvider(brokenText, brokenImage, { textLive: true, imageLive: true });
+    const p = composeProvider(brokenText, brokenImage, { textId: "claude", imageId: "gemini" });
     const d = await p.generatePost({ ...req, format: "image_text" });
     expect(d.provider).toEqual({ text: "mock", image: "mock" });
     expect(d.text.trim().length).toBeGreaterThan(0);
@@ -80,7 +80,7 @@ describe("composeProvider — per-layer fallback", () => {
 describe("composeProvider — image policy by format", () => {
   it("never calls the image provider for the text format", async () => {
     const spy = vi.fn(async (_spec: ImageSpec) => ({ imageUrl: "/generated/x.png" }));
-    const p = composeProvider(liveText, { generateImage: spy }, { textLive: true, imageLive: true });
+    const p = composeProvider(liveText, { generateImage: spy }, { textId: "claude", imageId: "gemini" });
     const d = await p.generatePost({ ...req, format: "text" });
     expect(spy).not.toHaveBeenCalled();
     expect(d.provider.image).toBe("none");
@@ -89,21 +89,21 @@ describe("composeProvider — image policy by format", () => {
 
   it("requests a 16:9 frame for video and 1:1 otherwise", async () => {
     const spy = vi.fn(async (_spec: ImageSpec) => ({ imageUrl: "/generated/x.png" }));
-    const p = composeProvider(liveText, { generateImage: spy }, { textLive: true, imageLive: true });
+    const p = composeProvider(liveText, { generateImage: spy }, { textId: "claude", imageId: "gemini" });
     await p.generatePost({ ...req, format: "video" });
     expect(spy.mock.calls[0][0].aspectRatio).toBe("16:9");
     await p.generatePost({ ...req, format: "image" });
     expect(spy.mock.calls[1][0].aspectRatio).toBe("1:1");
   });
 
-  it("reports image 'mock' rather than 'gemini' when the image layer is not live", async () => {
-    const p = composeProvider(mockText, mockImage, { textLive: false, imageLive: false });
+  it("reports the ids it was given, so a mock layer is never labelled live", async () => {
+    const p = composeProvider(mockText, mockImage, { textId: "mock", imageId: "mock" });
     const d = await p.generatePost({ ...req, format: "image_text" });
     expect(d.provider).toEqual({ text: "mock", image: "mock" });
   });
 
   it("defaults the format to image_text when none is given", async () => {
-    const p = composeProvider(liveText, liveImage, { textLive: true, imageLive: true });
+    const p = composeProvider(liveText, liveImage, { textId: "claude", imageId: "gemini" });
     const d = await p.generatePost(req);
     expect(d.format).toBe("image_text");
   });

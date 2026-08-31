@@ -1,7 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { getProvider, selectLayers } from "@/lib/ai";
+import { getProvider, aiAvailability, resolveLayers } from "@/lib/ai";
 
-const KEYS = ["ANTHROPIC_API_KEY", "GEMINI_API_KEY", "PBOS_AI_TEXT", "PBOS_AI_IMAGE"] as const;
+const KEYS = [
+  "ANTHROPIC_API_KEY",
+  "GEMINI_API_KEY",
+  "CLOUDFLARE_ACCOUNT_ID",
+  "CLOUDFLARE_API_TOKEN",
+  "PBOS_AI_TEXT",
+  "PBOS_AI_IMAGE",
+] as const;
 let saved: Record<string, string | undefined>;
 
 beforeEach(() => {
@@ -19,40 +26,86 @@ afterEach(() => {
   }
 });
 
-describe("selectLayers", () => {
-  it("is fully simulated when no keys are set", () => {
-    expect(selectLayers()).toEqual({ textLive: false, imageLive: false });
+describe("aiAvailability", () => {
+  it("reports nothing available with no keys", () => {
+    expect(aiAvailability()).toEqual({ claude: false, gemini: false, cloudflare: false });
   });
 
-  it("goes live per layer when that layer's key is present", () => {
-    process.env.ANTHROPIC_API_KEY = "sk-ant-test";
-    expect(selectLayers()).toEqual({ textLive: true, imageLive: false });
-    process.env.GEMINI_API_KEY = "gem-test";
-    expect(selectLayers()).toEqual({ textLive: true, imageLive: true });
+  it("reports each provider independently", () => {
+    process.env.ANTHROPIC_API_KEY = "sk-ant-x";
+    process.env.GEMINI_API_KEY = "gem-x";
+    expect(aiAvailability()).toEqual({ claude: true, gemini: true, cloudflare: false });
   });
 
-  it("treats an empty or whitespace key as absent", () => {
-    process.env.ANTHROPIC_API_KEY = "   ";
-    expect(selectLayers().textLive).toBe(false);
+  it("requires BOTH cloudflare values, since one alone cannot make a request", () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = "acct";
+    expect(aiAvailability().cloudflare).toBe(false);
+    process.env.CLOUDFLARE_API_TOKEN = "tok";
+    expect(aiAvailability().cloudflare).toBe(true);
   });
 
-  it("lets PBOS_AI_IMAGE=mock force simulated images while text stays live", () => {
-    process.env.ANTHROPIC_API_KEY = "sk-ant-test";
-    process.env.GEMINI_API_KEY = "gem-test";
-    process.env.PBOS_AI_IMAGE = "mock";
-    expect(selectLayers()).toEqual({ textLive: true, imageLive: false });
+  it("treats a whitespace-only key as absent", () => {
+    process.env.GEMINI_API_KEY = "   ";
+    expect(aiAvailability().gemini).toBe(false);
+  });
+});
+
+describe("resolveLayers — the user's setting wins when its key exists", () => {
+  it("honours an explicit choice", () => {
+    process.env.GEMINI_API_KEY = "gem-x";
+    process.env.CLOUDFLARE_ACCOUNT_ID = "acct";
+    process.env.CLOUDFLARE_API_TOKEN = "tok";
+    expect(resolveLayers({ text: "gemini", image: "cloudflare" })).toEqual({
+      text: "gemini",
+      image: "cloudflare",
+    });
   });
 
-  it("lets PBOS_AI_TEXT=mock force simulated copy", () => {
-    process.env.ANTHROPIC_API_KEY = "sk-ant-test";
-    process.env.PBOS_AI_TEXT = "mock";
-    expect(selectLayers().textLive).toBe(false);
+  it("falls back to mock when the chosen provider has no key", () => {
+    // Chose Claude, but only a Gemini key exists — must not silently use Gemini.
+    process.env.GEMINI_API_KEY = "gem-x";
+    expect(resolveLayers({ text: "claude", image: "cloudflare" })).toEqual({
+      text: "mock",
+      image: "mock",
+    });
   });
 
-  it("cannot force a layer live without its key", () => {
-    process.env.PBOS_AI_TEXT = "claude";
-    process.env.PBOS_AI_IMAGE = "gemini";
-    expect(selectLayers()).toEqual({ textLive: false, imageLive: false });
+  it("respects an explicit mock choice even when keys exist", () => {
+    process.env.GEMINI_API_KEY = "gem-x";
+    expect(resolveLayers({ text: "mock", image: "mock" })).toEqual({
+      text: "mock",
+      image: "mock",
+    });
+  });
+});
+
+describe("resolveLayers — env default applies when no choice is given", () => {
+  it("uses PBOS_AI_TEXT / PBOS_AI_IMAGE", () => {
+    process.env.GEMINI_API_KEY = "gem-x";
+    process.env.PBOS_AI_TEXT = "gemini";
+    expect(resolveLayers({}).text).toBe("gemini");
+  });
+
+  it("auto-selects the only available provider when nothing is specified", () => {
+    process.env.ANTHROPIC_API_KEY = "sk-ant-x";
+    expect(resolveLayers({}).text).toBe("claude");
+  });
+
+  it("prefers claude over gemini for text when both keys exist", () => {
+    process.env.ANTHROPIC_API_KEY = "sk-ant-x";
+    process.env.GEMINI_API_KEY = "gem-x";
+    expect(resolveLayers({}).text).toBe("claude");
+  });
+
+  it("prefers cloudflare over gemini for images when both exist", () => {
+    process.env.GEMINI_API_KEY = "gem-x";
+    process.env.CLOUDFLARE_ACCOUNT_ID = "acct";
+    process.env.CLOUDFLARE_API_TOKEN = "tok";
+    expect(resolveLayers({}).image).toBe("cloudflare");
+  });
+
+  it("resolves to mock when nothing is configured", () => {
+    expect(resolveLayers({})).toEqual({ text: "mock", image: "mock" });
   });
 });
 

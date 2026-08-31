@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { TextProvider, TextDraft } from "@/lib/ai/textProvider";
-import { PostDraftSchema, buildSystemPrompt, buildUserPrompt } from "@/lib/ai/prompt";
+import { PostDraftSchema, buildSystemPrompt, buildUserPrompt, normalizeNewlines } from "@/lib/ai/prompt";
 import type { PostDraftOutput } from "@/lib/ai/prompt";
 import type { GenerateRequest } from "@/lib/types";
 
@@ -90,7 +90,7 @@ export function createClaudeTextProvider(parse: ParseFn): TextProvider {
       }
 
       return {
-        text: out.text,
+        text: normalizeNewlines(out.text),
         hashtags: out.hashtags,
         headline: out.headline,
         gradient: [out.gradient[0], out.gradient[1]],

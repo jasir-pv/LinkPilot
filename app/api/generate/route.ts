@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getProvider } from "@/lib/ai";
-import { getBrandBrain } from "@/lib/store";
+import { getBrandBrain, getSettings } from "@/lib/store";
 import type { BrandGrounding, GenerateRequest } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,11 @@ export async function POST(req: Request) {
     bio: brain.bio,
     assetSummaries: brain.assets.map((a) => a.summary),
   };
-  const draft = await getProvider().generatePost({
+  const settings = getSettings();
+  const draft = await getProvider({
+    text: settings.textProvider,
+    image: settings.imageProvider,
+  }).generatePost({
     source: body.source ?? "text",
     rawInput: body.rawInput ?? "",
     rewrite: body.rewrite,

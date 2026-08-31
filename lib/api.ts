@@ -9,6 +9,7 @@ import type {
   Post,
   PostStatus,
   Settings,
+  SettingsResponse,
 } from "@/lib/types";
 
 async function json<T>(res: Response): Promise<T> {
@@ -79,13 +80,13 @@ export const api = {
 
   getAnalytics: () => fetch("/api/analytics").then(json<Analytics>),
 
-  getSettings: () => fetch("/api/settings").then(json<Settings>),
+  getSettings: () => fetch("/api/settings").then(json<SettingsResponse>),
   updateSettings: (patch: Partial<Settings>) =>
     fetch("/api/settings", {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(patch),
-    }).then(json<Settings>),
+    }).then(json<SettingsResponse>),
 
   completeOnboarding: (brain: Partial<BrandBrain>) =>
     fetch("/api/onboarding", {

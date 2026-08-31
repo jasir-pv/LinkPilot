@@ -20,6 +20,10 @@ npm run dev
 Copy `.env.example` to `.env.local` and add API keys to enable live generation.
 Without keys the app runs fully simulated — every screen still works.
 
+For a **free** setup: a Gemini key for copy plus Cloudflare Workers AI
+credentials for visuals. Note that Gemini *image* generation has no free quota,
+so Cloudflare handles the visuals.
+
 Other scripts:
 
 ```bash
@@ -61,13 +65,19 @@ play button and clip length).
   bar on mobile, sidebar on desktop).
 - **In-memory store** (`lib/store.ts`) behind Next.js Route Handlers (`app/api/*`),
   seeded so every screen is populated on first load. State resets on server restart.
-- **AI generation** (`lib/ai/`) — an `AIProvider` composed from two layers:
-  a `TextProvider` (Claude `claude-opus-5`, grounded in the Brand Brain and
-  returning schema-validated JSON) and an `ImageProvider` (Google Gemini
-  `gemini-3.1-flash-image`, written to `public/generated/`). Each layer falls
-  back independently to a deterministic simulated provider, so the app runs
-  fully offline with no API keys and every draft reports which backend produced
-  it.
+- **AI generation** (`lib/ai/`) — an `AIProvider` composed from two swappable
+  layers, both grounded in the Brand Brain and returning schema-validated JSON:
+
+  | Layer | Providers | Free tier |
+  |---|---|---|
+  | Copy | Claude `claude-opus-5`, Gemini `gemini-3-flash-preview` | Gemini text: yes |
+  | Visuals | Cloudflare `flux-1-schnell`, Gemini `gemini-3.1-flash-image` | Cloudflare: ~57/day |
+
+  Pick the engine in-app under **Brand Brain → AI engine**; options without a
+  server-side key are shown disabled. Each layer falls back independently to a
+  deterministic simulated provider, so the app runs fully offline with no keys,
+  and every draft reports which backend produced it. Images are written to
+  `public/generated/`.
 - **Visuals** are rendered as CSS "posters" (`components/Poster.tsx`) — the
   prototype's stand-in for AI image generation.
 

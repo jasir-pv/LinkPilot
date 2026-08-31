@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getProvider } from "@/lib/ai";
-import { getBrandBrain, createPost, upcomingOccasions } from "@/lib/store";
+import { getBrandBrain, getSettings, createPost, upcomingOccasions } from "@/lib/store";
 import type { BrandGrounding, Post, PostFormat } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +30,11 @@ export async function POST(req: Request) {
     assetSummaries: brain.assets.map((a) => a.summary),
   };
   const occasions = upcomingOccasions(count);
-  const provider = getProvider();
+  const settings = getSettings();
+  const provider = getProvider({
+    text: settings.textProvider,
+    image: settings.imageProvider,
+  });
 
   // Generated in parallel: wall-clock is the slowest post, not the sum.
   const drafts = await Promise.all(

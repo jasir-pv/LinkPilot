@@ -158,7 +158,12 @@ function seed(): StoreState {
   return {
     brandBrain,
     posts,
-    settings: { autopilot: false, approvalRequired: true },
+    settings: {
+      autopilot: false,
+      approvalRequired: true,
+      textProvider: "gemini",
+      imageProvider: "cloudflare",
+    },
     onboarded: true,
     seq: 100,
   };

@@ -82,11 +82,17 @@ export interface BrandGrounding {
   assetSummaries: string[];
 }
 
+/** Which backend generates post copy. */
+export type TextProviderId = "claude" | "gemini" | "mock";
+
+/** Which backend generates post visuals. */
+export type ImageProviderId = "cloudflare" | "gemini" | "mock";
+
 /** Records which backend actually produced each half of a draft. */
 export interface ProviderTrace {
-  text: "claude" | "mock";
+  text: TextProviderId;
   /** "none" means the format required no image. */
-  image: "gemini" | "mock" | "none";
+  image: ImageProviderId | "none";
 }
 
 export interface GeneratedDraft {
@@ -131,6 +137,25 @@ export interface Settings {
   /** Autopilot auto-approves pending posts and publishes on schedule. */
   autopilot: boolean;
   approvalRequired: boolean;
+  /** User-selected copy engine. Falls back to mock when its key is absent. */
+  textProvider: TextProviderId;
+  /** User-selected visual engine. Falls back to mock when its key is absent. */
+  imageProvider: ImageProviderId;
+}
+
+/**
+ * Which providers have credentials configured on the server. Booleans only —
+ * keys themselves never leave the server.
+ */
+export interface AIAvailability {
+  claude: boolean;
+  gemini: boolean;
+  cloudflare: boolean;
+}
+
+/** GET /api/settings — stored settings plus derived availability. */
+export interface SettingsResponse extends Settings {
+  aiAvailability: AIAvailability;
 }
 
 export interface GenerateRequest {

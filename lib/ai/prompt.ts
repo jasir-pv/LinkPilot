@@ -16,6 +16,15 @@ export const PostDraftSchema = z.object({
 
 export type PostDraftOutput = z.infer<typeof PostDraftSchema>;
 
+/**
+ * Models sometimes emit the two-character sequence `\n` inside a JSON string
+ * instead of a real newline, which then renders literally in the composer.
+ * Observed live from Gemini; normalised for every provider defensively.
+ */
+export function normalizeNewlines(text: string): string {
+  return text.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").replace(/\r\n/g, "\n");
+}
+
 /** Turns the three 0-100 sliders into explicit written direction. */
 export function toneRubric(tone: ToneProfile): string {
   const formality =

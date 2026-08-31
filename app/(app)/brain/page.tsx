@@ -2,10 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import type { BrandBrain } from "@/lib/types";
+import type {
+  BrandBrain,
+  ImageProviderId,
+  SettingsResponse,
+  TextProviderId,
+} from "@/lib/types";
 import { Card, Button, Spinner, Chip, Slider, ProgressRing, SectionTitle } from "@/components/ui";
 import { PageHeader } from "@/components/PageHeader";
-import { Linkedin, Plus, Check, FileText, User, Briefcase, MessageSquare, Building2 } from "lucide-react";
+import { Linkedin, Plus, Check, FileText, User, Briefcase, MessageSquare, Building2, Sparkles, ImageIcon } from "lucide-react";
 
 const ASSET_ICON = {
   resume: FileText,
@@ -20,10 +25,22 @@ export default function BrainPage() {
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState(false);
   const [newTopic, setNewTopic] = useState("");
+  const [settings, setSettings] = useState<SettingsResponse | null>(null);
 
   useEffect(() => {
     api.getBrandBrain().then(setBrain);
+    api.getSettings().then(setSettings);
   }, []);
+
+  async function chooseText(id: TextProviderId) {
+    setSettings((s) => (s ? { ...s, textProvider: id } : s));
+    setSettings(await api.updateSettings({ textProvider: id }));
+  }
+
+  async function chooseImage(id: ImageProviderId) {
+    setSettings((s) => (s ? { ...s, imageProvider: id } : s));
+    setSettings(await api.updateSettings({ imageProvider: id }));
+  }
 
   function patch(p: Partial<BrandBrain>) {
     setBrain((b) => (b ? { ...b, ...p } : b));
@@ -169,6 +186,45 @@ export default function BrainPage() {
         />
       </Card>
 
+      {/* AI engine */}
+      {settings && (
+        <Card className="space-y-4 p-5">
+          <SectionTitle title="AI engine" />
+          <p className="-mt-1 text-xs text-muted">
+            Choose which service generates your posts. Options without an API key
+            configured on the server are unavailable.
+          </p>
+
+          <EngineRow
+            icon={<Sparkles size={15} />}
+            label="Post copy"
+            options={[
+              { id: "claude", name: "Claude", available: settings.aiAvailability.claude },
+              { id: "gemini", name: "Gemini", available: settings.aiAvailability.gemini },
+              { id: "mock", name: "Simulated", available: true },
+            ]}
+            value={settings.textProvider}
+            onChange={(id) => chooseText(id as TextProviderId)}
+          />
+
+          <EngineRow
+            icon={<ImageIcon size={15} />}
+            label="Post visuals"
+            options={[
+              {
+                id: "cloudflare",
+                name: "Cloudflare",
+                available: settings.aiAvailability.cloudflare,
+              },
+              { id: "gemini", name: "Gemini", available: settings.aiAvailability.gemini },
+              { id: "mock", name: "Simulated", available: true },
+            ]}
+            value={settings.imageProvider}
+            onChange={(id) => chooseImage(id as ImageProviderId)}
+          />
+        </Card>
+      )}
+
       {/* Knowledge assets */}
       <Card className="space-y-3 p-5">
         <SectionTitle title={`Knowledge assets (${brain.assets.length})`} />
@@ -213,6 +269,53 @@ function Field({
         onChange={(e) => onChange(e.target.value)}
         className="w-full rounded-xl border border-border bg-bg px-3 py-2 text-sm outline-none focus:border-accent"
       />
+    </div>
+  );
+}
+
+function EngineRow({
+  icon,
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  options: { id: string; name: string; available: boolean }[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2 text-sm font-medium">
+        <span className="text-muted">{icon}</span>
+        {label}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => {
+          const active = o.id === value;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              disabled={!o.available}
+              onClick={() => onChange(o.id)}
+              title={o.available ? undefined : "No API key configured on the server"}
+              className={
+                "rounded-xl border px-3 py-1.5 text-sm transition " +
+                (active
+                  ? "border-accent bg-accent-soft font-semibold text-accent"
+                  : "border-border hover:border-accent/50") +
+                (o.available ? "" : " cursor-not-allowed opacity-40")
+              }
+            >
+              {o.name}
+              {!o.available && <span className="ml-1.5 text-[10px] uppercase">no key</span>}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

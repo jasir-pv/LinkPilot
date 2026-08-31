@@ -2,7 +2,14 @@ import type { AIProvider } from "@/lib/ai/provider";
 import type { TextProvider, TextDraft } from "@/lib/ai/textProvider";
 import type { ImageProvider } from "@/lib/ai/imageProvider";
 import { mockText } from "@/lib/ai/mockText";
-import type { GenerateRequest, GeneratedDraft, PostFormat, ProviderTrace } from "@/lib/types";
+import type {
+  GenerateRequest,
+  GeneratedDraft,
+  ImageProviderId,
+  PostFormat,
+  ProviderTrace,
+  TextProviderId,
+} from "@/lib/types";
 
 /** Text-only posts show no visual, so generating one would be pure waste. */
 export function needsImage(format: PostFormat): boolean {
@@ -25,13 +32,13 @@ export function aspectFor(format: PostFormat): "1:1" | "16:9" {
 export function composeProvider(
   text: TextProvider,
   image: ImageProvider,
-  opts: { textLive?: boolean; imageLive?: boolean } = {}
+  opts: { textId?: TextProviderId; imageId?: ImageProviderId } = {}
 ): AIProvider {
   return {
     async generatePost(req: GenerateRequest): Promise<GeneratedDraft> {
       const format = req.format ?? "image_text";
       const trace: ProviderTrace = {
-        text: opts.textLive ? "claude" : "mock",
+        text: opts.textId ?? "mock",
         image: "none",
       };
 
@@ -46,7 +53,7 @@ export function composeProvider(
 
       let imageUrl: string | null = null;
       if (needsImage(format)) {
-        trace.image = opts.imageLive ? "gemini" : "mock";
+        trace.image = opts.imageId ?? "mock";
         try {
           const result = await image.generateImage({
             prompt: draft.imagePrompt,

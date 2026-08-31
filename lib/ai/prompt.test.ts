@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { PostDraftSchema, buildSystemPrompt, buildUserPrompt, toneRubric } from "@/lib/ai/prompt";
+import {
+  PostDraftSchema,
+  buildSystemPrompt,
+  buildUserPrompt,
+  normalizeNewlines,
+  toneRubric,
+} from "@/lib/ai/prompt";
 import type { BrandGrounding, GenerateRequest, ToneProfile } from "@/lib/types";
 
 const tone: ToneProfile = { formality: 50, energy: 50, emoji: 0 };
@@ -151,5 +157,24 @@ describe("PostDraftSchema", () => {
       videoDurationSec: null,
     });
     expect(parsed.success).toBe(false);
+  });
+});
+
+describe("normalizeNewlines", () => {
+  it("converts a literal backslash-n sequence into a real newline", () => {
+    // Observed live: Gemini returned "line one.\\n\\nline two." inside the JSON.
+    const raw = "line one." + String.raw`\n\n` + "line two.";
+    expect(raw).toContain("\\n");
+    const out = normalizeNewlines(raw);
+    expect(out).toBe("line one.\n\nline two.");
+    expect(out).not.toContain("\\n");
+  });
+
+  it("leaves real newlines untouched", () => {
+    expect(normalizeNewlines("a\n\nb")).toBe("a\n\nb");
+  });
+
+  it("normalises CRLF", () => {
+    expect(normalizeNewlines("a\r\nb")).toBe("a\nb");
   });
 });
