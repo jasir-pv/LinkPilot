@@ -6,7 +6,9 @@ export const PostDraftSchema = z.object({
   text: z.string(),
   hashtags: z.array(z.string()).max(4),
   headline: z.string(),
-  gradient: z.tuple([z.string(), z.string()]),
+  // A fixed-length array, not z.tuple: zod emits `items: false` for tuples,
+  // which the Anthropic schema validator rejects.
+  gradient: z.array(z.string()).length(2),
   motif: z.enum(["arc", "grid", "waves", "orbit", "beam"]),
   imagePrompt: z.string(),
   videoDurationSec: z.number().nullable(),
@@ -96,7 +98,7 @@ export function buildSystemPrompt(req: GenerateRequest): string {
     "- `text`: the post body, newline-separated. No hashtags inside it.",
     "- `hashtags`: at most four, each starting with #, PascalCase, specific not generic.",
     "- `headline`: six words or fewer, for a poster overlay.",
-    "- `gradient`: two hex colours that suit the subject and contrast with white text.",
+    "- `gradient`: exactly two hex colours that suit the subject and contrast with white text.",
     "- `motif`: one of arc, grid, waves, orbit, beam.",
     "- `imagePrompt`: describe a photographic or illustrated scene for the post visual. Describe only imagery — the headline is overlaid separately, so the scene must contain no text, letters, words, logos, or numbers."
   );

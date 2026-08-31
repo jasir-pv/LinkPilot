@@ -2,6 +2,7 @@ import type { AIProvider } from "@/lib/ai/provider";
 import { composeProvider } from "@/lib/ai/compose";
 import { mockText } from "@/lib/ai/mockText";
 import { mockImage } from "@/lib/ai/mockImage";
+import { claudeTextProvider } from "@/lib/ai/claudeText";
 
 function hasKey(name: string): boolean {
   return (process.env[name] ?? "").trim().length > 0;
@@ -22,10 +23,10 @@ export function selectLayers(): { textLive: boolean; imageLive: boolean } {
 /**
  * The app-facing provider. Server-only — never import this from a client
  * component; it reads API keys from the environment.
- *
- * Until the live providers land, no layer can actually be live, and reporting
- * "claude" for mock output would be a lie — hence the hardcoded false/false.
  */
 export function getProvider(): AIProvider {
-  return composeProvider(mockText, mockImage, { textLive: false, imageLive: false });
+  const { textLive } = selectLayers();
+  const text = textLive ? claudeTextProvider() : mockText;
+  // The live image provider lands in the next task.
+  return composeProvider(text, mockImage, { textLive, imageLive: false });
 }

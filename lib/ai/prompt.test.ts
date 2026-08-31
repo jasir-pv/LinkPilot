@@ -124,6 +124,22 @@ describe("PostDraftSchema", () => {
     expect(parsed.success).toBe(false);
   });
 
+  it("rejects a gradient that is not exactly two colours", () => {
+    const withColours = (gradient: string[]) =>
+      PostDraftSchema.safeParse({
+        text: "x",
+        hashtags: [],
+        headline: "y",
+        gradient,
+        motif: "arc",
+        imagePrompt: "z",
+        videoDurationSec: null,
+      }).success;
+    expect(withColours(["#000000"])).toBe(false);
+    expect(withColours(["#000000", "#ffffff", "#ff0000"])).toBe(false);
+    expect(withColours(["#000000", "#ffffff"])).toBe(true);
+  });
+
   it("rejects more than four hashtags", () => {
     const parsed = PostDraftSchema.safeParse({
       text: "x",
