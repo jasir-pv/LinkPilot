@@ -6,3 +6,6 @@ dist
 
 # build artifacts
 tsconfig.tsbuildinfo
+
+# AI-generated post images
+/public/generated

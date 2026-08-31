@@ -3,6 +3,7 @@ import { composeProvider } from "@/lib/ai/compose";
 import { mockText } from "@/lib/ai/mockText";
 import { mockImage } from "@/lib/ai/mockImage";
 import { claudeTextProvider } from "@/lib/ai/claudeText";
+import { geminiImageProvider } from "@/lib/ai/geminiImage";
 
 function hasKey(name: string): boolean {
   return (process.env[name] ?? "").trim().length > 0;
@@ -25,8 +26,8 @@ export function selectLayers(): { textLive: boolean; imageLive: boolean } {
  * component; it reads API keys from the environment.
  */
 export function getProvider(): AIProvider {
-  const { textLive } = selectLayers();
+  const { textLive, imageLive } = selectLayers();
   const text = textLive ? claudeTextProvider() : mockText;
-  // The live image provider lands in the next task.
-  return composeProvider(text, mockImage, { textLive, imageLive: false });
+  const image = imageLive ? geminiImageProvider() : mockImage;
+  return composeProvider(text, image, { textLive, imageLive });
 }
