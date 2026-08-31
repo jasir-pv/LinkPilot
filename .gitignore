@@ -13,3 +13,6 @@ tsconfig.tsbuildinfo
 # local environment
 .env.local
 .env*.local
+
+# Business requirements doc (kept local)
+PBOS_Volume_1_BRD_v1.docx
