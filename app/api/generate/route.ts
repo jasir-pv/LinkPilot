@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { mockProvider } from "@/lib/ai/mockProvider";
+import { getProvider } from "@/lib/ai";
 import { getBrandBrain } from "@/lib/store";
-import type { GenerateRequest } from "@/lib/types";
+import type { BrandGrounding, GenerateRequest } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 
 export async function POST(req: Request) {
   const body = (await req.json()) as Partial<GenerateRequest>;
@@ -15,15 +16,22 @@ export async function POST(req: Request) {
     );
   }
   const brain = getBrandBrain();
-  const tone = body.tone ?? brain.tone;
-  const draft = await mockProvider.generatePost({
+  const grounding: BrandGrounding = {
+    name: brain.name,
+    headline: brain.headline,
+    company: brain.company,
+    bio: brain.bio,
+    assetSummaries: brain.assets.map((a) => a.summary),
+  };
+  const draft = await getProvider().generatePost({
     source: body.source ?? "text",
     rawInput: body.rawInput ?? "",
     rewrite: body.rewrite,
-    tone,
+    tone: body.tone ?? brain.tone,
     format: body.format,
     occasion: body.occasion ?? null,
     topics: body.topics ?? brain.expertiseTopics,
+    grounding,
   });
   return NextResponse.json(draft);
 }
