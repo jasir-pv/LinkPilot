@@ -9,3 +9,7 @@ tsconfig.tsbuildinfo
 
 # AI-generated post images
 /public/generated
+
+# local environment
+.env.local
+.env*.local

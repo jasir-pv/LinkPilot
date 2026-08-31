@@ -17,6 +17,9 @@ npm run dev
 # open http://localhost:3000
 ```
 
+Copy `.env.example` to `.env.local` and add API keys to enable live generation.
+Without keys the app runs fully simulated — every screen still works.
+
 Other scripts:
 
 ```bash
@@ -58,15 +61,21 @@ play button and clip length).
   bar on mobile, sidebar on desktop).
 - **In-memory store** (`lib/store.ts`) behind Next.js Route Handlers (`app/api/*`),
   seeded so every screen is populated on first load. State resets on server restart.
-- **Simulated AI** (`lib/ai/`) — `AIProvider` interface + `mockProvider`. Composes
-  tone-aware post text and a generated visual descriptor. Swap in a real LLM by
-  implementing the same interface.
+- **AI generation** (`lib/ai/`) — an `AIProvider` composed from two layers:
+  a `TextProvider` (Claude `claude-opus-5`, grounded in the Brand Brain and
+  returning schema-validated JSON) and an `ImageProvider` (Google Gemini
+  `gemini-3.1-flash-image`, written to `public/generated/`). Each layer falls
+  back independently to a deterministic simulated provider, so the app runs
+  fully offline with no API keys and every draft reports which backend produced
+  it.
 - **Visuals** are rendered as CSS "posters" (`components/Poster.tsx`) — the
   prototype's stand-in for AI image generation.
 
 ## Notes & scope
 
 - No real LinkedIn/OAuth, database, or authentication — all simulated.
+- Video posts get a real AI-generated still as their poster frame; the play
+  button and clip length remain simulated. No video model is called.
 - Phase 2/3 BRD items (multi-platform, comment assistant, newsletters, reputation
   monitoring) are out of scope for this prototype.
 
