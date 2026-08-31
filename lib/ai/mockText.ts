@@ -1,12 +1,5 @@
-import type {
-  AIProvider,
-} from "@/lib/ai/provider";
-import type {
-  GenerateRequest,
-  GeneratedDraft,
-  ToneProfile,
-  VisualSpec,
-} from "@/lib/types";
+import type { TextProvider, TextDraft } from "@/lib/ai/textProvider";
+import type { GenerateRequest, ToneProfile } from "@/lib/types";
 
 const GRADIENTS: [string, string][] = [
   ["#6d4aff", "#a855f7"],
@@ -141,15 +134,6 @@ function occasionHook(
   return `${occasion.name} is a good moment to pause${topic ? ` and think about ${topic}` : ""}.`;
 }
 
-function buildVisual(input: string, occasion?: { name: string } | null): VisualSpec {
-  const seed = occasion?.name ?? input;
-  return {
-    gradient: pick(GRADIENTS, seed),
-    headline: occasion?.name ?? (toTitle(input) || "Your idea, elevated"),
-    motif: pick(MOTIFS, seed + "motif"),
-  };
-}
-
 function applyEmoji(lines: string[], tone: ToneProfile, seed: string): string[] {
   if (tone.emoji < 40) return lines;
   const e1 = pick(EMOJI_POOL, seed);
@@ -162,18 +146,23 @@ function applyEmoji(lines: string[], tone: ToneProfile, seed: string): string[] 
   return out;
 }
 
-/** Simulated content generator — deterministic, offline, tone- and format-aware. */
-export const mockProvider: AIProvider = {
-  async generatePost(req: GenerateRequest): Promise<GeneratedDraft> {
+/** A simple scene description derived from the idea — the mock's stand-in. */
+function buildImagePrompt(seed: string, occasion?: { name: string } | null): string {
+  // `||` not `??` — toTitle can return an empty string, which ?? would keep.
+  const subject = occasion?.name || toTitle(seed) || "professional growth";
+  return `An abstract editorial illustration representing ${subject.toLowerCase()}, modern and minimal.`;
+}
+
+/** Simulated copy generator — deterministic, offline, tone- and format-aware. */
+export const mockText: TextProvider = {
+  async generateText(req: GenerateRequest): Promise<TextDraft> {
     const format = req.format ?? "image_text";
     const topics = req.topics ?? [];
     const occasion = req.occasion ?? null;
     const base = (req.rewrite ? `${req.rewrite}: ${req.rawInput}` : req.rawInput).trim();
     const seed = base || occasion?.name || "professional brand";
 
-    const hookLine = occasion
-      ? occasionHook(occasion, req.tone, topics)
-      : hook(req.tone, seed);
+    const hookLine = occasion ? occasionHook(occasion, req.tone, topics) : hook(req.tone, seed);
     const bodyLines = body(seed, req.tone);
     const ctaLine = cta(req.tone);
 
@@ -181,14 +170,11 @@ export const mockProvider: AIProvider = {
     let videoDurationSec: number | null = null;
 
     if (format === "image") {
-      // Image-only: just a short overlay-style caption line.
       lines = [hookLine];
     } else if (format === "video") {
-      // Video: a tight caption plus a simulated clip length.
       lines = [hookLine, "", bodyLines[0], "", ctaLine];
-      videoDurationSec = 15 + seededInt(seed, 4) * 10; // 15 / 25 / 35 / 45
+      videoDurationSec = 15 + seededInt(seed, 4) * 10;
     } else {
-      // text and image_text share the full caption.
       lines = [hookLine, "", ...bodyLines, "", ctaLine];
       if (req.rewrite && /short|concise|tighten/i.test(req.rewrite)) {
         lines = [hookLine, "", bodyLines[0], "", ctaLine];
@@ -196,12 +182,15 @@ export const mockProvider: AIProvider = {
     }
 
     lines = applyEmoji(lines, req.tone, seed);
+    const visualSeed = occasion?.name ?? seed;
 
     return {
       text: lines.join("\n"),
       hashtags: hashtagsFor(seed, occasion, topics),
-      visual: buildVisual(seed, occasion),
-      format,
+      headline: occasion?.name ?? (toTitle(seed) || "Your idea, elevated"),
+      gradient: pick(GRADIENTS, visualSeed),
+      motif: pick(MOTIFS, visualSeed + "motif"),
+      imagePrompt: buildImagePrompt(seed, occasion),
       videoDurationSec,
     };
   },

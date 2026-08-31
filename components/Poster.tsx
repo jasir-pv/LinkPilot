@@ -2,6 +2,7 @@
 
 import { Play } from "lucide-react";
 import type { VisualSpec } from "@/lib/types";
+import { posterBackground } from "@/lib/visual";
 
 function fmtDuration(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -27,7 +28,6 @@ export function Poster({
   video?: boolean;
   durationSec?: number | null;
 }) {
-  const [from, to] = visual.gradient;
   return (
     <div
       className={
@@ -35,9 +35,9 @@ export function Poster({
         (compact ? "aspect-[16/9]" : "aspect-square") +
         (className ? " " + className : "")
       }
-      style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
+      style={{ background: posterBackground(visual) }}
     >
-      <Motif motif={visual.motif} />
+      {!visual.imageUrl && <Motif motif={visual.motif} />}
 
       {video && (
         <>
@@ -54,7 +54,12 @@ export function Poster({
         </>
       )}
 
-      <div className="absolute inset-0 flex flex-col justify-end p-4">
+      <div
+        className={
+          "absolute inset-0 flex flex-col justify-end p-4" +
+          (visual.imageUrl ? " bg-gradient-to-t from-black/60 to-transparent" : "")
+        }
+      >
         <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">
           PBOS · {video ? "Video" : "Generated"}
         </div>

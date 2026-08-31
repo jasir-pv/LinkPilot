@@ -65,6 +65,28 @@ export interface VisualSpec {
   gradient: [string, string];
   headline: string;
   motif: string;
+  /**
+   * Public path to a generated image (e.g. "/generated/<uuid>.png").
+   * Null or absent means render the CSS gradient poster instead.
+   */
+  imageUrl?: string | null;
+}
+
+/** Grounding facts about the user, passed to the generator for personalization. */
+export interface BrandGrounding {
+  name: string;
+  headline: string;
+  company: string;
+  bio: string;
+  /** Human summaries of the user's knowledge assets. */
+  assetSummaries: string[];
+}
+
+/** Records which backend actually produced each half of a draft. */
+export interface ProviderTrace {
+  text: "claude" | "mock";
+  /** "none" means the format required no image. */
+  image: "gemini" | "mock" | "none";
 }
 
 export interface GeneratedDraft {
@@ -74,6 +96,8 @@ export interface GeneratedDraft {
   format: PostFormat;
   /** Set for video format — the simulated clip length in seconds. */
   videoDurationSec: number | null;
+  /** Which backend produced each half. Never hide a fallback from the UI. */
+  provider: ProviderTrace;
 }
 
 export interface Post {
@@ -121,6 +145,8 @@ export interface GenerateRequest {
   occasion?: { name: string; blurb: string } | null;
   /** Optional expertise topics to weave in for personalization. */
   topics?: string[];
+  /** Facts about the user for grounding. Absent means fall back to tone only. */
+  grounding?: BrandGrounding;
 }
 
 export interface TimePoint {

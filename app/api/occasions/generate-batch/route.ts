@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
-import { mockProvider } from "@/lib/ai/mockProvider";
+import { getProvider } from "@/lib/ai";
 import { getBrandBrain, createPost, upcomingOccasions } from "@/lib/store";
-import type { Post, PostFormat } from "@/lib/types";
+import type { BrandGrounding, Post, PostFormat } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+/** Up to 8 posts, each a text + image round trip. Generous but bounded. */
+export const maxDuration = 300;
 
 interface BatchBody {
   count?: number;
@@ -20,32 +22,45 @@ export async function POST(req: Request) {
   const format: PostFormat = body.format ?? "image_text";
 
   const brain = getBrandBrain();
+  const grounding: BrandGrounding = {
+    name: brain.name,
+    headline: brain.headline,
+    company: brain.company,
+    bio: brain.bio,
+    assetSummaries: brain.assets.map((a) => a.summary),
+  };
   const occasions = upcomingOccasions(count);
+  const provider = getProvider();
 
-  const created: Post[] = [];
-  for (const occ of occasions) {
-    const draft = await mockProvider.generatePost({
-      source: "text",
-      rawInput: "",
-      tone: brain.tone,
-      format,
-      occasion: { name: occ.name, blurb: occ.blurb },
-      topics: brain.expertiseTopics,
-    });
-    created.push(
-      createPost({
+  // Generated in parallel: wall-clock is the slowest post, not the sum.
+  const drafts = await Promise.all(
+    occasions.map((occ) =>
+      provider.generatePost({
         source: "text",
-        rawInput: occ.name,
-        text: draft.text,
-        hashtags: draft.hashtags,
-        visual: draft.visual,
-        format: draft.format,
-        videoDurationSec: draft.videoDurationSec,
-        occasion: occ.name,
-        status: "draft",
+        rawInput: "",
+        tone: brain.tone,
+        format,
+        occasion: { name: occ.name, blurb: occ.blurb },
+        topics: brain.expertiseTopics,
+        grounding,
       })
-    );
-  }
+    )
+  );
+
+  // Written to the store in occasion order, after all generation settles.
+  const created: Post[] = drafts.map((draft, i) =>
+    createPost({
+      source: "text",
+      rawInput: occasions[i].name,
+      text: draft.text,
+      hashtags: draft.hashtags,
+      visual: draft.visual,
+      format: draft.format,
+      videoDurationSec: draft.videoDurationSec,
+      occasion: occasions[i].name,
+      status: "draft",
+    })
+  );
 
   return NextResponse.json({ created, count: created.length }, { status: 201 });
 }
