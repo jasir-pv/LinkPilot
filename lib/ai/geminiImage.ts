@@ -58,7 +58,9 @@ export function createGeminiImageProvider(
           input: `${spec.prompt}\n\n${STYLE_SUFFIX}`,
           response_format: {
             type: "image",
-            mime_type: "image/png",
+            // The API rejects image/png outright: image/jpeg is the only
+            // supported mime type for image output.
+            mime_type: "image/jpeg",
             aspect_ratio: spec.aspectRatio,
             // 1K, not 2K/4K: this renders in a card a few hundred pixels wide,
             // and image size is the main cost dial.

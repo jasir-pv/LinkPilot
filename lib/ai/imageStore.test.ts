@@ -22,7 +22,7 @@ describe("saveGeneratedImage", () => {
     const bytes = Buffer.from("fake-png-bytes");
     const url = await saveGeneratedImage(bytes, { dir });
 
-    expect(url).toMatch(/^\/generated\/[0-9a-f-]{36}\.png$/);
+    expect(url).toMatch(/^\/generated\/[0-9a-f-]{36}\.jpg$/);
     const written = await fs.readFile(path.join(dir, path.basename(url)));
     expect(written.equals(bytes)).toBe(true);
   });

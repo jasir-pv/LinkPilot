@@ -5,6 +5,9 @@ import { randomUUID } from "node:crypto";
 /** Where generated images live, relative to the repo root. */
 export const PUBLIC_SUBDIR = "generated";
 
+/** Gemini only returns JPEG, so that is what we store. */
+export const IMAGE_EXT = "jpg";
+
 function defaultDir(): string {
   return path.join(process.cwd(), "public", PUBLIC_SUBDIR);
 }
@@ -20,7 +23,7 @@ export async function saveGeneratedImage(
 ): Promise<string> {
   const dir = opts.dir ?? defaultDir();
   await fs.mkdir(dir, { recursive: true });
-  const filename = `${randomUUID()}.png`;
+  const filename = `${randomUUID()}.${IMAGE_EXT}`;
   await fs.writeFile(path.join(dir, filename), bytes);
   return `/${PUBLIC_SUBDIR}/${filename}`;
 }

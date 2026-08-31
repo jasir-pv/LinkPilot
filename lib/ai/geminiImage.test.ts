@@ -1,13 +1,13 @@
 import { describe, it, expect, vi } from "vitest";
 import { createGeminiImageProvider } from "@/lib/ai/geminiImage";
 
-const pngBase64 = Buffer.from("fake-png").toString("base64");
-const okInteraction = { output_image: { data: pngBase64 } };
+const jpegBase64 = Buffer.from("fake-jpeg").toString("base64");
+const okInteraction = { output_image: { data: jpegBase64 } };
 
 const save = async () => "/generated/test.png";
 
 describe("createGeminiImageProvider — request shape", () => {
-  it("sends the pinned model, png output, 1K size, and the requested aspect ratio", async () => {
+  it("sends the pinned model, jpeg output, 1K size, and the requested aspect ratio", async () => {
     const create = vi.fn(async (_p: Record<string, unknown>) => okInteraction);
     await createGeminiImageProvider(create, save).generateImage({
       prompt: "an abstract scene",
@@ -16,7 +16,8 @@ describe("createGeminiImageProvider — request shape", () => {
 
     const params = create.mock.calls[0][0] as Record<string, any>;
     expect(params.model).toBe("gemini-3.1-flash-image");
-    expect(params.response_format.mime_type).toBe("image/png");
+    // image/png is rejected by the API; jpeg is the only supported type.
+    expect(params.response_format.mime_type).toBe("image/jpeg");
     expect(params.response_format.image_size).toBe("1K");
     expect(params.response_format.aspect_ratio).toBe("16:9");
   });
@@ -46,7 +47,7 @@ describe("createGeminiImageProvider — response handling", () => {
     });
     expect(r.imageUrl).toBe("/generated/saved.png");
     expect(received).not.toBeNull();
-    expect((received as unknown as Buffer).toString()).toBe("fake-png");
+    expect((received as unknown as Buffer).toString()).toBe("fake-jpeg");
   });
 
   it("throws when the response carries no image, so the composer falls back", async () => {
